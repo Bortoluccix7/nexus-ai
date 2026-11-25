@@ -10,3 +10,4 @@ def health_check():
         "status": "online",
         "message": "Nexus AI API is running!"
     }
+

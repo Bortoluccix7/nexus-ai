@@ -2,7 +2,7 @@
 from fastapi import FastAPI
 
 from app.core.config import settings
-from app.api.routes import health
+from app.api.routes import health, auth, companies
 
 
 app = FastAPI(
@@ -16,4 +16,16 @@ app.include_router(
     health.router,
     prefix="/api/v1/health",
     tags=["Health"]
+)
+
+app.include_router(
+    auth.router,
+    prefix="/api/v1/auth",
+    tags=["Authentication"]
+)
+
+app.include_router(
+    companies.router,
+    prefix="/api/v1/companies",
+    tags=["Companies"]
 )
