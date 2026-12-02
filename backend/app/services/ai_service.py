@@ -1,8 +1,13 @@
 
+import re
+import unicodedata
+
 from openai import OpenAI
 
 from app.core.config import settings
 from app.models.assistant import Assistant
+from app.models.message import Message
+from app.models.knowledge import Knowledge
 
 
 def get_openai_client() -> OpenAI:
@@ -14,12 +19,22 @@ def get_openai_client() -> OpenAI:
     )
 
 
+def normalize_text(value: str) -> str:
+    value = unicodedata.normalize("NFKD", value.lower())
+    value = "".join(
+        char for char in value
+        if not unicodedata.combining(char)
+    )
+    return re.sub(r"[^a-z0-9\s]", " ", value)
+
+
 def generate_mock_response(
     assistant: Assistant,
-    user_message: str
+    user_message: str,
+    knowledge_items: list[Knowledge]
 ) -> str:
 
-    message = user_message.lower()
+    message = normalize_text(user_message)
     personality = (assistant.personality or "").lower()
 
     is_formal = any(
@@ -27,9 +42,44 @@ def generate_mock_response(
         for word in ["formal", "corporativo"]
     )
 
+    # Busca simples de conhecimento para os testes com Mock
+    keyword_groups = {
+        "horario": {
+            "horario", "horarios", "hora", "horas",
+            "abre", "abrem", "fecha", "fecham",
+            "atendimento", "funcionamento"
+        },
+        "preco": {
+            "preco", "precos", "valor", "valores",
+            "custa", "custam"
+        },
+        "servico": {
+            "servico", "servicos", "oferece",
+            "oferecem", "fazem"
+        }
+    }
+
+    message_words = set(message.split())
+
+    for item in knowledge_items:
+        entry_text = normalize_text(
+            f"{item.title} {item.category}"
+        )
+        entry_words = set(entry_text.split())
+
+        if message_words.intersection(entry_words):
+            return item.content
+
+        for keywords in keyword_groups.values():
+            if (
+                message_words.intersection(keywords)
+                and entry_words.intersection(keywords)
+            ):
+                return item.content
+
     if any(
         word in message
-        for word in ["oi", "olá", "ola", "bom dia", "boa tarde", "boa noite"]
+        for word in ["oi", "ola", "bom dia", "boa tarde", "boa noite"]
     ):
         if is_formal:
             return (
@@ -42,7 +92,7 @@ def generate_mock_response(
             "Como posso ajudar você hoje?"
         )
 
-    if "nome" in message or "quem é você" in message:
+    if "nome" in message or "quem e voce" in message:
         return (
             f"Meu nome é {assistant.name}! "
             "Estou aqui para ajudar você."
@@ -76,29 +126,75 @@ def generate_mock_response(
 
 def generate_assistant_response(
     assistant: Assistant,
-    user_message: str
+    user_message: str,
+    conversation_history: list[Message],
+    knowledge_items: list[Knowledge]
 ) -> str:
 
     if settings.USE_MOCK_AI:
         return generate_mock_response(
             assistant=assistant,
-            user_message=user_message
+            user_message=user_message,
+            knowledge_items=knowledge_items
         )
 
     client = get_openai_client()
 
-    instructions = (
-        f"Você é {assistant.name}. "
-        f"Sua personalidade é {assistant.personality}. "
-    )
+    if knowledge_items:
+        knowledge_context = "\n\n".join(
+            (
+                f"TÍTULO: {item.title}\n"
+                f"CATEGORIA: {item.category}\n"
+                f"INFORMAÇÃO: {item.content}"
+            )
+            for item in knowledge_items
+        )
+    else:
+        knowledge_context = (
+            "Nenhuma informação adicional foi cadastrada pela empresa."
+        )
 
-    if assistant.instructions:
-        instructions += assistant.instructions
+    instructions = f"""
+IDENTIDADE:
+Você é {assistant.name}, um assistente virtual de uma empresa.
+
+PERSONALIDADE:
+{assistant.personality or "Prestativo, educado e natural."}
+
+INSTRUÇÕES DA EMPRESA:
+{assistant.instructions or "Não existem instruções adicionais cadastradas."}
+
+BASE DE CONHECIMENTO DA EMPRESA:
+{knowledge_context}
+
+REGRAS DE COMPORTAMENTO:
+- Responda de maneira natural e coerente com sua personalidade.
+- Siga as instruções específicas da empresa.
+- Utilize a base de conhecimento para responder às perguntas dos clientes.
+- Não invente preços, horários, serviços ou informações.
+- Se a informação não estiver disponível, seja transparente.
+- Considere o contexto das mensagens anteriores.
+- Não invente informações sobre a empresa.
+"""
+
+    conversation_input = []
+
+    for message in conversation_history:
+        role = (
+            "assistant"
+            if message.sender_type == "assistant"
+            else "user"
+        )
+
+        conversation_input.append({
+            "role": role,
+            "content": message.content
+        })
 
     response = client.responses.create(
         model=settings.OPENAI_MODEL,
         instructions=instructions,
-        input=user_message
+        input=conversation_input
     )
 
     return response.output_text

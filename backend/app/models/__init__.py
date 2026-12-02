@@ -5,6 +5,7 @@ from app.models.company_user import CompanyUser
 from app.models.assistant import Assistant
 from app.models.conversation import Conversation
 from app.models.message import Message
+from app.models.knowledge import Knowledge
 
 __all__ = [
     "Company",
@@ -12,5 +13,6 @@ __all__ = [
     "CompanyUser",
     "Assistant",
     "Conversation",
-    "Message"
+    "Message",
+    "Knowledge"
 ]

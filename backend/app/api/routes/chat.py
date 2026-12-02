@@ -10,9 +10,12 @@ from app.core.dependencies import get_current_company_membership
 
 from app.schemas.chat import ChatRequest, ChatResponse
 
-from app.services import assistant_service
-from app.services import conversation_service
-from app.services import message_service
+from app.services import (
+    assistant_service,
+    conversation_service,
+    message_service,
+    knowledge_service
+)
 
 from app.services.ai_service import generate_assistant_response
 
@@ -34,6 +37,7 @@ def chat_with_assistant(
     db: Session = Depends(get_db),
     membership=Depends(get_current_company_membership)
 ):
+    # 1. Buscar o assistente da empresa
     assistant = assistant_service.get_assistant_by_id(
         db=db,
         company_id=company_id,
@@ -46,7 +50,7 @@ def chat_with_assistant(
             detail="Assistente não encontrado ou inativo."
         )
 
-    # 1. Encontrar ou criar a conversa
+    # 2. Encontrar ou criar a conversa
     conversation = conversation_service.get_or_create_conversation(
         db=db,
         company_id=company_id,
@@ -56,7 +60,7 @@ def chat_with_assistant(
         channel="whatsapp"
     )
 
-    # 2. Salvar a mensagem recebida
+    # 3. Salvar a mensagem recebida
     message_service.create_message(
         db=db,
         conversation_id=conversation.id,
@@ -64,11 +68,25 @@ def chat_with_assistant(
         content=data.message
     )
 
-    # 3. Gerar resposta do assistente
+    # 4. Buscar histórico da conversa
+    conversation_history = message_service.get_conversation_messages(
+        db=db,
+        conversation_id=conversation.id
+    )
+
+    # 5. Buscar conhecimentos cadastrados pela empresa
+    knowledge_items = knowledge_service.get_company_knowledge(
+        db=db,
+        company_id=company_id
+    )
+
+    # 6. Gerar resposta do assistente
     try:
         answer = generate_assistant_response(
             assistant=assistant,
-            user_message=data.message
+            user_message=data.message,
+            conversation_history=conversation_history,
+            knowledge_items=knowledge_items
         )
 
     except RateLimitError:
@@ -83,7 +101,7 @@ def chat_with_assistant(
             detail="Não foi possível obter uma resposta da inteligência artificial."
         )
 
-    # 4. Salvar a resposta do assistente
+    # 7. Salvar a resposta do assistente
     message_service.create_message(
         db=db,
         conversation_id=conversation.id,
@@ -91,7 +109,7 @@ def chat_with_assistant(
         content=answer
     )
 
-    # 5. Retornar a resposta
+    # 8. Retornar a resposta
     return ChatResponse(
         assistant_id=assistant.id,
         conversation_id=conversation.id,

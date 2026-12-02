@@ -2,7 +2,15 @@
 from fastapi import FastAPI
 
 from app.core.config import settings
-from app.api.routes import health, auth, companies, assistants, chat
+
+from app.api.routes import (
+    health,
+    auth,
+    companies,
+    assistants,
+    chat,
+    knowledge
+)
 
 
 app = FastAPI(
@@ -11,6 +19,7 @@ app = FastAPI(
     version="0.1.0",
     debug=settings.DEBUG
 )
+
 
 app.include_router(
     health.router,
@@ -40,4 +49,10 @@ app.include_router(
     chat.router,
     prefix="/api/v1",
     tags=["Chat"]
+)
+
+app.include_router(
+    knowledge.router,
+    prefix="/api/v1",
+    tags=["Knowledge"]
 )
