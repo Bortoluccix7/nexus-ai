@@ -8,3 +8,4 @@ psycopg[binary]
 pwdlib[argon2]
 PyJWT
 email-validator
+openai==3.60.0

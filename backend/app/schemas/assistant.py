@@ -15,7 +15,7 @@ class AssistantUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=100)
     personality: str | None = Field(default=None, max_length=100)
     instructions: str | None = None
-
+    is_active: bool | None = None
 # Dados públicos retornados pela API
 
 

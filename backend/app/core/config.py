@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     DATABASE_URL: str = ""
 
     OPENAI_API_KEY: str | None = None
+    OPENAI_MODEL: str = "gpt-6-luna"
+
+    USE_MOCK_AI: bool = False
 
     JWT_SECRET_KEY: str | None = None
 
