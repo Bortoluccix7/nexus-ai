@@ -10,6 +10,12 @@ class KnowledgeCreate(BaseModel):
     content: str = Field(min_length=1)
 
 
+class KnowledgeUpdate(BaseModel):
+    title: str = Field(min_length=2, max_length=150)
+    category: str = Field(min_length=2, max_length=50)
+    content: str = Field(min_length=1)
+
+
 class KnowledgeResponse(BaseModel):
     id: UUID
     company_id: UUID

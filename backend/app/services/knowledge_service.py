@@ -57,6 +57,24 @@ def get_knowledge_by_id(
     )
 
 
+def update_knowledge(
+    db: Session,
+    knowledge: Knowledge,
+    title: str,
+    category: str,
+    content: str
+) -> Knowledge:
+
+    knowledge.title = title
+    knowledge.category = category
+    knowledge.content = content
+
+    db.commit()
+    db.refresh(knowledge)
+
+    return knowledge
+
+
 def delete_knowledge(
     db: Session,
     knowledge: Knowledge

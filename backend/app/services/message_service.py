@@ -1,9 +1,11 @@
 
 from uuid import UUID
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.message import Message
+from app.models.conversation import Conversation
 
 
 def create_message(
@@ -22,6 +24,17 @@ def create_message(
     )
 
     db.add(message)
+
+    # Atualiza a data da última atividade da conversa.
+    db.query(Conversation).filter(
+        Conversation.id == conversation_id
+    ).update(
+        {
+            Conversation.updated_at: func.now()
+        },
+        synchronize_session=False
+    )
+
     db.commit()
     db.refresh(message)
 

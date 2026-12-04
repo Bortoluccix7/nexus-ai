@@ -9,7 +9,8 @@ from app.api.routes import (
     companies,
     assistants,
     chat,
-    knowledge
+    knowledge,
+    conversations
 )
 
 
@@ -55,4 +56,10 @@ app.include_router(
     knowledge.router,
     prefix="/api/v1",
     tags=["Knowledge"]
+)
+
+app.include_router(
+    conversations.router,
+    prefix="/api/v1",
+    tags=["Conversations"]
 )

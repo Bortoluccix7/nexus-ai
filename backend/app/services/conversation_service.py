@@ -115,3 +115,16 @@ def get_conversation_by_id(
     )
 
     return conversation
+
+
+def get_company_conversations(
+    db: Session,
+    company_id: UUID
+) -> list[Conversation]:
+
+    return (
+        db.query(Conversation)
+        .filter(Conversation.company_id == company_id)
+        .order_by(Conversation.updated_at.desc())
+        .all()
+    )

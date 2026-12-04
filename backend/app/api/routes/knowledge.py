@@ -12,6 +12,7 @@ from app.core.dependencies import (
 
 from app.schemas.knowledge import (
     KnowledgeCreate,
+    KnowledgeUpdate,
     KnowledgeResponse
 )
 
@@ -86,6 +87,40 @@ def get_knowledge(
         )
 
     return knowledge
+
+
+@router.put(
+    "/{knowledge_id}",
+    response_model=KnowledgeResponse
+)
+def update_knowledge(
+    company_id: UUID,
+    knowledge_id: UUID,
+    data: KnowledgeUpdate,
+    db: Session = Depends(get_db),
+    membership=Depends(require_company_roles("owner", "admin"))
+):
+    knowledge = knowledge_service.get_knowledge_by_id(
+        db=db,
+        company_id=company_id,
+        knowledge_id=knowledge_id
+    )
+
+    if not knowledge:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Conhecimento não encontrado."
+        )
+
+    updated_knowledge = knowledge_service.update_knowledge(
+        db=db,
+        knowledge=knowledge,
+        title=data.title,
+        category=data.category,
+        content=data.content
+    )
+
+    return updated_knowledge
 
 
 @router.delete(
